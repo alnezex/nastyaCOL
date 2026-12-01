@@ -397,12 +397,25 @@
     return true;
   }
 
-  // без фильтра карусель показывает «популярное», с фильтром — все подходящие товары
+  function chooseProducts(format) {
+    var pool = PRODUCTS.filter(function (p) { return p.format === format; });
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  // Подборка меняется при загрузке страницы и сохраняется при сбросе фильтра.
+  var homeSelection = track && PRODUCTS.filter(function (p) { return p.popular; })
+    .sort(function (a, b) { return a.popular - b.popular; });
+  if (homeSelection) {
+    var featured = [chooseProducts('cd'), chooseProducts('dvd')].filter(Boolean);
+    if (Math.random() < 0.5) featured.reverse();
+    var firstSlot = Math.random() < 0.25 ? 2 : 3;
+    featured.forEach(function (product, index) {
+      homeSelection.splice(firstSlot + index * 3, 0, product);
+    });
+  }
+
   function carouselList() {
-    if (!currentFilter) {
-      return PRODUCTS.filter(function (p) { return p.popular; })
-        .sort(function (a, b) { return a.popular - b.popular; });
-    }
+    if (!currentFilter) return homeSelection;
     return PRODUCTS.filter(function (p) { return matches(p, currentFilter); });
   }
 
@@ -439,13 +452,12 @@
   // длинные названия уменьшаются, чтобы влезть в карточку
   function fitTitles() {
     if (!track) return;
-    var u = parseFloat(getComputedStyle(track).getPropertyValue('--u')) || 1;
     $$('.card__title', track).forEach(function (el) {
       el.style.fontSize = '';
       if (el.scrollWidth > el.clientWidth + 1) {
-        var base = parseFloat(getComputedStyle(el).fontSize) / u;
+        var base = parseFloat(getComputedStyle(el).fontSize);
         var ratio = el.clientWidth / el.scrollWidth;
-        el.style.fontSize = 'calc(' + (base * ratio).toFixed(2) + ' * var(--u))';
+        el.style.fontSize = (base * ratio).toFixed(2) + 'px';
       }
     });
   }
@@ -475,11 +487,59 @@
   if (track) {
     prevBtn && prevBtn.addEventListener('click', function () { slide(-1); });
     nextBtn && nextBtn.addEventListener('click', function () { slide(1); });
-    window.addEventListener('resize', updateArrows);
+    window.addEventListener('resize', function () {
+      fitTitles();
+      updateArrows();
+    });
     track.addEventListener('keydown', function (e) {
       if (e.key === 'ArrowRight') { e.preventDefault(); slide(1); }
       if (e.key === 'ArrowLeft') { e.preventDefault(); slide(-1); }
     });
+
+    var carouselFrame = track.closest('.collections__frame');
+    var drag = null;
+    var suppressClick = false;
+
+    carouselFrame.addEventListener('pointerdown', function (e) {
+      suppressClick = false;
+      if (e.pointerType !== 'mouse' || e.button !== 0 || drag ||
+          track.hidden || track.scrollWidth <= track.clientWidth) return;
+      var bounds = track.getBoundingClientRect();
+      var top = Math.min(bounds.top, prevBtn.getBoundingClientRect().top);
+      if (e.clientY < top || e.clientY > bounds.bottom ||
+          e.target.closest('a, .carousel-arrow, .filter-chip')) return;
+      drag = { id: e.pointerId, x: e.clientX, left: track.scrollLeft, active: false };
+    });
+
+    window.addEventListener('pointermove', function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.x;
+      if (!drag.active) {
+        if (Math.abs(dx) < 6) return;
+        drag.active = true;
+        carouselFrame.setPointerCapture(e.pointerId);
+        carouselFrame.classList.add('is-dragging');
+      }
+      track.scrollLeft = drag.left - dx;
+    });
+
+    function finishDrag(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      suppressClick = drag.active;
+      drag = null;
+      carouselFrame.classList.remove('is-dragging');
+    }
+
+    window.addEventListener('pointerup', finishDrag);
+    window.addEventListener('pointercancel', finishDrag);
+    carouselFrame.addEventListener('lostpointercapture', finishDrag);
+    track.addEventListener('dragstart', function (e) { e.preventDefault(); });
+    carouselFrame.addEventListener('click', function (e) {
+      if (!suppressClick || !e.detail) return;
+      suppressClick = false;
+      e.preventDefault();
+      e.stopPropagation();
+    }, true);
   }
 
   /* ------------------------------------------------------------------
@@ -632,6 +692,9 @@
   onScroll();
 
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var heroVideo = $('.hero__video');
+  if (heroVideo && !reduceMotion) heroVideo.play().catch(function () {});
+
   if (!reduceMotion && 'IntersectionObserver' in window) {
     document.documentElement.classList.add('js-anim');
     // Анимация проигрывается каждый раз, когда элемент попадает в экран:
