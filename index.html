@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>The Last Disk — виниловые пластинки, CD и DVD</title>
   <meta name="description" content="The Last Disk — интернет-магазин виниловых пластинок, CD и DVD дисков. Москва.">
-  <link rel="icon" type="image/png" href="assets/img/logo-wide.png">
+  <link rel="icon" type="image/png" href="assets/img/favicon-ld.png">
 
   <!-- Шрифты: Michroma (Google Fonts). Bebas Neue Bold с кириллицей подключается в css/style.css -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -26,7 +26,7 @@
   <header class="header" id="top">
     <div class="frame header__frame">
       <a class="header__logo abs" href="#top" aria-label="The Last Disk — на главную">
-        <img src="assets/img/logo-header.png" alt="The Last Disk">
+        <img src="assets/img/logo-ld.png" width="173" height="120" alt="The Last Disk">
       </a>
 
       <nav class="header__nav" aria-label="Основное меню">
@@ -54,13 +54,11 @@
   </header>
 
   <main>
-    <!-- ============ HERO: сейчас белый фон, потом здесь будет видео ============ -->
+    <!-- ============ HERO ============ -->
     <section class="hero" aria-label="Главный экран">
       <div class="frame hero__frame">
-        <!--
-          Видео: положите файл в assets/video/hero.mp4 и раскомментируйте строку ниже.
-          <video class="hero__video" src="assets/video/hero.mp4" autoplay muted loop playsinline></video>
-        -->
+        <video class="hero__video" src="assets/video/hero.mp4" poster="assets/video/hero-poster.jpg"
+               preload="none" muted loop playsinline aria-hidden="true"></video>
       </div>
     </section>
 
