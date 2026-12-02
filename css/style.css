@@ -175,12 +175,9 @@ section[id], footer[id] { scroll-margin-top: calc(var(--header-h) * var(--u)); }
 /* =====================================================================
    HERO
    ===================================================================== */
-.hero {
-  background: var(--black);
-  margin-top: calc(-.55 * var(--header-h) * var(--u));
-}
+.hero { background: var(--black); }
 .hero__frame {
-  width: clamp(68cqi, min(86cqi, 128svh), 1440px);
+  width: 100%;
   height: auto;
   aspect-ratio: 16 / 9;
 }
@@ -935,7 +932,6 @@ body.is-locked { overflow: hidden; }
   .nav-link { position: static; font-size: calc(72 * var(--u)); }
 
   /* --- hero --- */
-  .hero__frame { width: 100%; }
   .search {
     position: absolute;
     left: calc(30 * var(--u));
