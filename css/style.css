@@ -191,20 +191,6 @@ section[id], footer[id] { scroll-margin-top: calc(var(--header-h) * var(--u)); }
   object-fit: contain;
 }
 
-.music-toggle {
-  position: fixed;
-  z-index: 44;
-  left: 16px;
-  bottom: max(16px, env(safe-area-inset-bottom));
-  min-height: 44px;
-  padding: 0 14px;
-  border: 1px solid var(--pill);
-  border-radius: 999px;
-  background: var(--black);
-  color: var(--white);
-}
-.music-toggle[aria-pressed="true"] { border-color: var(--green); }
-
 .search {
   --x: 88; --y: 888; --w: 1797;
   height: calc(79 * var(--u));
