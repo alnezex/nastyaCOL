@@ -34,24 +34,37 @@
   var HOVER_DELAY_MS = 250;
   var FADE_IN_MS = 1000;
   var FADE_OUT_MS = 800;
+  var toggle = document.querySelector('[data-music-toggle]');
   var discs = document.querySelectorAll('.genre-disc[data-filter-genre]');
-  if (!discs.length || !window.Audio) return;
+  if (!toggle || !window.Audio) return;
 
+  var playlists = { all: [] };
+  Object.keys(TRACKS).forEach(function (genre) {
+    playlists[genre] = TRACKS[genre].map(function (name) { return genre + '/' + name; });
+    playlists.all = playlists.all.concat(playlists[genre]);
+  });
   var audio = new Audio();
-  var hovered = null;
+  var preference = 'all';
   var hoverTimer = 0;
   var current = null;
-  var lastTrack = {};
+  var lastTrack = null;
+  var played = {};
   var missing = new Set();
   var fadeFrame = 0;
   var fadingOut = false;
-  var blocked = false;
-  var hinted = false;
+  var enabled = false;
+  var autoStart = true;
 
-  function pick(genre) {
-    var available = TRACKS[genre].filter(function (name) { return !missing.has(genre + '/' + name); });
-    var fresh = available.filter(function (name) { return name !== lastTrack[genre]; });
-    var pool = fresh.length ? fresh : available;
+  function pick(scope) {
+    var available = playlists[scope].filter(function (key) { return !missing.has(key); });
+    if (!available.length) return;
+    var cycle = played[scope] || (played[scope] = new Set());
+    var pool = available.filter(function (key) { return !cycle.has(key); });
+    if (!pool.length) {
+      cycle.clear();
+      pool = available;
+    }
+    if (pool.length > 1) pool = pool.filter(function (key) { return key !== lastTrack; });
     return pool[Math.floor(Math.random() * pool.length)];
   }
 
@@ -70,102 +83,101 @@
     fadeFrame = requestAnimationFrame(step);
   }
 
-  function startPreview() {
-    if (!hovered || hoverTimer || current || fadingOut || document.hidden) return;
-    if (document.documentElement.classList.contains('js-anim') && !hovered.classList.contains('is-in')) return;
-    var genre = hovered.dataset.filterGenre;
-    var name = pick(genre);
-    if (!name) return;
+  function setEnabled(value) {
+    enabled = value;
+    toggle.setAttribute('aria-pressed', String(value));
+  }
 
-    var key = genre + '/' + name;
-    var preview = { key: key };
-    current = preview;
-    blocked = false;
+  function playTrack() {
+    if (!enabled || document.hidden) return;
+    if (!current) {
+      var scope = preference;
+      var key = pick(scope);
+      if (!key && scope !== 'all') {
+        scope = 'all';
+        key = pick(scope);
+      }
+      if (!key) return setEnabled(false);
+      current = { key: key, scope: scope };
+      audio.src = 'assets/audio/' + key + '.mp3';
+    }
+
+    var track = current;
     cancelAnimationFrame(fadeFrame);
     audio.volume = 0;
-    audio.src = 'assets/audio/' + key + '.mp3';
     audio.play().then(function () {
-      if (current !== preview) return;
-      lastTrack[genre] = name;
+      if (current !== track || !enabled || audio.paused || fadingOut) return;
+      played[track.scope].add(track.key);
+      lastTrack = track.key;
+      autoStart = false;
       fadeTo(VOLUME, FADE_IN_MS);
     }).catch(function (error) {
-      if (current !== preview) return;
-      current = null;
-      if (error.name === 'NotAllowedError') {
-        blocked = true;
-        if (!hinted && window.TLD) {
-          hinted = true;
-          window.TLD.toast('Кликните по странице, чтобы включить звук при наведении');
-        }
-      }
+      if (current !== track || !enabled || error.name === 'AbortError') return;
+      if (error.name === 'NotAllowedError') setEnabled(false);
+      else skipMissing();
     });
   }
 
-  function stopPreview() {
-    if (!current) return;
-    current = null;
-    if (audio.volume === 0) {
-      cancelAnimationFrame(fadeFrame);
-      audio.pause();
-      return;
-    }
-
+  function prefer(scope) {
+    preference = scope;
+    if (!enabled || !current || current.scope === scope || fadingOut) return;
     fadingOut = true;
-    fadeTo(0, FADE_OUT_MS, finishFadeOut);
+    fadeTo(0, FADE_OUT_MS, nextTrack);
   }
 
-  function finishFadeOut() {
+  function nextTrack() {
     cancelAnimationFrame(fadeFrame);
     fadingOut = false;
     audio.pause();
-    startPreview();
+    current = null;
+    playTrack();
   }
 
-  audio.addEventListener('ended', function () {
-    if (fadingOut) return finishFadeOut();
-    current = null;
-    startPreview();
-  });
-  audio.addEventListener('error', function () {
-    if (fadingOut) return finishFadeOut();
+  function skipMissing() {
     if (!current) return;
     missing.add(current.key);
-    current = null;
-    startPreview();
-  });
+    nextTrack();
+  }
+  audio.addEventListener('ended', nextTrack);
+  audio.addEventListener('error', skipMissing);
 
-  var reveal = new MutationObserver(startPreview);
   discs.forEach(function (disc) {
-    reveal.observe(disc, { attributes: true, attributeFilter: ['class'] });
     disc.addEventListener('pointerenter', function (e) {
       if (e.pointerType !== 'mouse') return;
-      hovered = disc;
       clearTimeout(hoverTimer);
       hoverTimer = setTimeout(function () {
-        hoverTimer = 0;
-        startPreview();
+        prefer(disc.dataset.filterGenre);
       }, HOVER_DELAY_MS);
     });
     disc.addEventListener('pointerleave', function (e) {
-      if (e.pointerType !== 'mouse' || hovered !== disc) return;
-      hovered = null;
+      if (e.pointerType !== 'mouse') return;
       clearTimeout(hoverTimer);
-      hoverTimer = 0;
-      stopPreview();
+      prefer('all');
     });
   });
 
-  document.addEventListener('click', function () {
-    if (blocked) startPreview();
+  toggle.hidden = false;
+  toggle.addEventListener('click', function () {
+    autoStart = false;
+    setEnabled(!enabled);
+    if (enabled) playTrack();
+    else pauseTrack();
+  });
+  document.addEventListener('click', function (e) {
+    if (!autoStart || enabled || toggle.contains(e.target)) return;
+    setEnabled(true);
+    playTrack();
   }, true);
-  document.addEventListener('visibilitychange', function () {
-    if (!document.hidden) return;
-    hovered = null;
-    clearTimeout(hoverTimer);
-    hoverTimer = 0;
-    current = null;
+  function pauseTrack() {
     fadingOut = false;
     cancelAnimationFrame(fadeFrame);
     audio.pause();
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) {
+      clearTimeout(hoverTimer);
+      preference = 'all';
+      pauseTrack();
+    } else playTrack();
   });
 })();

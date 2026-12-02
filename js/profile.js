@@ -221,7 +221,7 @@
 
   /* ------------------------------------------------------------------
      Глаз «наблюдает»: стоит на месте и плавно поворачивается зрачком
-     к курсору. Только для мыши и если в системе не выключена анимация.
+     к курсору или месту касания, если в системе не выключена анимация.
      ------------------------------------------------------------------ */
   var eye = $('.profile-card__eye', root);
   var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -235,8 +235,7 @@
       eye.style.rotate = angle.toFixed(2) + 'deg';
       frame = Math.abs(diff) > 0.2 ? requestAnimationFrame(turn) : 0;
     };
-    document.addEventListener('pointermove', function (e) {
-      if (e.pointerType && e.pointerType !== 'mouse') return;
+    function lookAt(e) {
       var r = eye.getBoundingClientRect();
       if (!r.width) return; // кабинет скрыт (открыто «Избранное»)
       var dx = e.clientX - (r.left + r.width / 2);
@@ -244,7 +243,13 @@
       if (dx * dx + dy * dy < r.width * r.width * 0.04) return; // курсор прямо на зрачке — не дёргаемся
       target = Math.atan2(dy, dx) * 180 / Math.PI - PUPIL;
       if (!frame) frame = requestAnimationFrame(turn);
+    }
+    document.addEventListener('pointermove', function (e) {
+      if (e.pointerType === 'mouse') lookAt(e);
     }, { passive: true });
+    document.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'touch' || e.pointerType === 'pen') lookAt(e);
+    }, { capture: true, passive: true });
   }
 
   /* ------------------------------------------------------------------

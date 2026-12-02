@@ -408,7 +408,8 @@
   if (homeSelection) {
     var featured = [chooseProducts('cd'), chooseProducts('dvd')].filter(Boolean);
     if (Math.random() < 0.5) featured.reverse();
-    var firstSlot = Math.random() < 0.25 ? 2 : 3;
+    // Neon Amnesia, Thriller и Ride the Lightning всегда открывают подборку.
+    var firstSlot = Math.random() < 0.25 ? 4 : 3;
     featured.forEach(function (product, index) {
       homeSelection.splice(firstSlot + index * 3, 0, product);
     });
@@ -520,7 +521,7 @@
         carouselFrame.setPointerCapture(e.pointerId);
         carouselFrame.classList.add('is-dragging');
       }
-      track.scrollLeft = drag.left - dx;
+      track.scrollTo({ left: drag.left - dx, behavior: 'instant' });
     });
 
     function finishDrag(e) {

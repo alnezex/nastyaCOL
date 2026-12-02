@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Michroma&family=Oswald:wght@500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=home-update">
   <!-- включаем анимации появления до первой отрисовки (если система не просит «меньше движения») -->
   <script>
     if (!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) && 'IntersectionObserver' in window) {
@@ -26,7 +26,7 @@
   <header class="header" id="top">
     <div class="frame header__frame">
       <a class="header__logo abs" href="#top" aria-label="The Last Disk — на главную">
-        <img src="assets/img/logo-ld.png" width="173" height="120" alt="The Last Disk">
+        <img src="assets/img/logo-header.png" alt="The Last Disk">
       </a>
 
       <nav class="header__nav" aria-label="Основное меню">
@@ -61,6 +61,7 @@
                preload="none" muted loop playsinline aria-hidden="true"></video>
       </div>
     </section>
+    <button class="music-toggle" type="button" data-music-toggle aria-pressed="false" hidden>Музыка</button>
 
     <!-- ============ ПОИСК: маленькая кнопка в правом нижнем углу экрана.
          По нажатию поле выезжает влево, после поиска сворачивается обратно
@@ -362,7 +363,7 @@
 <div class="toast" data-toast role="status" aria-live="polite" hidden></div>
 
 <script src="js/products.js"></script>
-<script src="js/main.js"></script>
-<script src="js/music.js"></script>
+<script src="js/main.js?v=home-update"></script>
+<script src="js/music.js?v=home-update"></script>
 </body>
 </html>
